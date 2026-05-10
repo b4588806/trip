@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小華出門去 🌍 芬蘭×冰島 2026</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@300;400;500;700&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+:root{
+  --aurora1:#4ecdc4;--aurora2:#45b7d1;--gold:#c9a84c;
+  --night:#060b16;--night2:#0d1525;--muted:#6b7a8a;
+  --accent:#2d6a8f;--drive:#f39c12;--ink:#0d1b2a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans TC','Nunito',sans-serif;background:var(--night);color:#fff;overflow-x:hidden;}
+
+#map-hero{position:relative;width:100%;height:640px;background:var(--night);overflow:hidden;}
+#leaflet-map{position:absolute;inset:0;width:100%;height:100%;z-index:1;}
+#leaflet-map .leaflet-container{height:100%;}
+.leaflet-control-attribution{background:rgba(0,0,0,.6)!important;color:#888!important;font-size:11px;}
+
+.map-overlay{
+  position:absolute;inset:0;z-index:11;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(6,11,22,.55) 0%,transparent 18%,transparent 70%,rgba(6,11,22,.7) 100%),
+    linear-gradient(to right,rgba(6,11,22,.4) 0%,transparent 12%,transparent 88%,rgba(6,11,22,.4) 100%);
+}
+
+.map-controls{position:absolute;top:15px;right:15px;z-index:500;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:300px;}
+.map-btn{padding:8px 12px;border:none;border-radius:4px;background:rgba(255,255,255,.9);color:#333;cursor:pointer;font-size:12px;font-weight:500;transition:all .3s;box-shadow:0 2px 6px rgba(0,0,0,.3);}
+.map-btn:hover{background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.4);}
+.map-btn.active{background:var(--aurora1);color:#fff;}
+
+.flight-timeline{
+  position:absolute;bottom:15px;left:15px;z-index:500;
+  background:rgba(0,0,0,.75);backdrop-filter:blur(10px);
+  border:1px solid rgba(78,205,196,.3);border-radius:8px;
+  padding:12px 16px;max-width:380px;
+  color:#fff;font-size:12px;max-height:380px;overflow-y:auto;
+}
+.ft-title{font-weight:700;color:var(--aurora1);margin-bottom:8px;letter-spacing:1px;}
+.ft-item{display:flex;gap:10px;align-items:flex-start;margin:6px 0;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);}
+.ft-item:last-child{border-bottom:none;}
+.ft-icon{font-size:16px;min-width:20px;text-align:center;}
+.ft-info{flex:1;}
+.ft-route{font-weight:600;color:var(--aurora1);}
+.ft-time{font-size:10px;color:rgba(255,255,255,.6);}
+.ft-type{display:inline-block;font-size:8px;background:rgba(78,205,196,.2);color:var(--aurora1);padding:2px 6px;border-radius:3px;margin-top:2px;}
+
+.title-block{position:absolute;top:30px;left:0;right:0;display:flex;flex-direction:column;align-items:center;z-index:20;}
+.cute-title{font-family:'Nunito',sans-serif;font-size:clamp(2rem,6vw,3.8rem);font-weight:900;letter-spacing:2px;display:flex;align-items:center;gap:6px;filter:drop-shadow(0 2px 12px rgba(78,205,196,.5));text-align:center;}
+.ct-char{display:inline-block;animation:charBounce 2s ease-in-out infinite;color:#fff;}
+.ct-char.teal{color:var(--aurora1);}
+.ct-char.gold{color:var(--gold);}
+@keyframes charBounce{0%,100%{transform:translateY(0) rotate(0deg);}20%{transform:translateY(-8px) rotate(-3deg);}40%{transform:translateY(-4px) rotate(2deg);}60%{transform:translateY(-10px) rotate(-2deg);}80%{transform:translateY(-2px) rotate(1deg);}}
+.cute-plane{font-size:2.5rem;animation:planeFly 3s ease-in-out infinite;display:inline-block;}
+@keyframes planeFly{0%,100%{transform:translateX(0) translateY(0) rotate(-10deg);}25%{transform:translateX(8px) translateY(-12px) rotate(-15deg);}50%{transform:translateX(4px) translateY(-6px) rotate(-8deg);}75%{transform:translateX(10px) translateY(-14px) rotate(-12deg);}}
+.subtitle-tag{margin-top:8px;background:rgba(78,205,196,.15);border:1px solid rgba(78,205,196,.3);border-radius:20px;padding:5px 18px;font-size:12px;letter-spacing:3px;color:var(--aurora1);font-weight:600;animation:tagPulse 3s ease-in-out infinite;}
+@keyframes tagPulse{0%,100%{box-shadow:0 0 0 0 rgba(78,205,196,.0);}50%{box-shadow:0 0 0 6px rgba(78,205,196,.15);}}
+
+.mascot{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.mascot-bubble{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:6px 14px;font-size:11px;color:rgba(255,255,255,.8);animation:bubbleFloat 3s ease-in-out infinite;white-space:nowrap;}
+@keyframes bubbleFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+.mascot-face{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#ffd89b,#ff9eb5);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 16px rgba(255,180,100,.4);animation:mascotBob 2.5s ease-in-out infinite;}
+@keyframes mascotBob{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-6px) rotate(3deg);}}
+
+.container{max-width:1000px;margin:0 auto;padding:28px 16px 70px;}
+.section-head{display:flex;align-items:center;gap:12px;margin:44px 0 18px;}
+.section-head .line{flex:1;height:1px;background:rgba(255,255,255,.07);}
+.section-head h2{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:400;color:rgba(255,255,255,.35);letter-spacing:4px;text-transform:uppercase;white-space:nowrap;}
+
+.flight-card,.train-card{background:#fff;border-radius:12px;margin-bottom:10px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.35);animation:fadeUp .45s ease both;cursor:pointer;transition:all .3s;border-left:5px solid transparent;}
+.flight-card{border-left-color:#003087;}
+.train-card{border-left-color:#00843d;}
+.flight-card:hover,.train-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.45);}
+.flight-card.active,.train-card.active{border-left-color:var(--aurora1);background:#f0f8f9;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+.fc-header{padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e0e0e0;background:#fafafa;}
+.fc-airline{display:flex;align-items:center;gap:8px;}
+.airline-badge{font-size:9px;font-weight:700;letter-spacing:.5px;padding:4px 10px;border-radius:4px;color:#fff;}
+.ab-emirates{background:#d4182a;}.ab-finnair{background:#002f6c;}.ab-icelandair{background:#003087;}.ab-vr{background:#00843d;}
+.fc-date{font-size:10px;color:var(--muted);font-weight:600;}
+
+.fc-body{padding:14px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;}
+.fc-iata{font-family:'Nunito',sans-serif;font-size:2rem;font-weight:800;color:var(--ink);line-height:1;}
+.fc-city{font-size:9px;color:var(--muted);margin-top:2px;}
+.fc-time{font-size:1.4rem;font-weight:700;color:var(--accent);margin-top:4px;}
+.fc-mid{text-align:center;}
+.fc-duration{font-size:10px;font-weight:600;color:var(--muted);}
+.fc-arrow{font-size:1.1rem;color:#4ecdc4;margin:4px 0;}
+.fc-aircraft{font-size:9px;color:var(--muted);}
+.fc-footer{padding:8px 16px;background:#f8fafc;display:flex;gap:12px;flex-wrap:wrap;}
+.fc-tag{font-size:9px;color:var(--muted);display:flex;align-items:center;gap:4px;}
+.fc-tag span{color:var(--ink);font-weight:600;}
+
+.day-card{background:rgba(255,255,255,.02);border:1px solid rgba(78,205,196,.1);border-radius:10px;margin-bottom:20px;overflow:hidden;}
+.dc-head{background:rgba(78,205,196,.08);border-bottom:1px solid rgba(78,205,196,.15);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.dc-date{font-weight:700;font-size:13px;color:var(--aurora1);}
+.dc-badge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:9px;font-weight:600;white-space:nowrap;}
+.dc-badge.ice{background:rgba(76,175,80,.2);color:#4db854;}
+.dc-badge.finland{background:rgba(33,150,243,.2);color:#2196f3;}
+.dc-badge.activity{background:rgba(255,152,0,.2);color:#ff9800;}
+.dc-body{padding:16px;}
+.event-item{display:flex;gap:14px;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.05);}
+.event-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.ev-time{min-width:60px;text-align:right;font-weight:700;color:var(--aurora1);font-size:13px;white-space:nowrap;}
+.ev-content{flex:1;}
+.ev-title{font-weight:600;color:#fff;margin-bottom:4px;font-size:14px;}
+.ev-detail{font-size:12px;color:rgba(255,255,255,.8);margin:4px 0;line-height:1.4;}
+.drive-badge{display:inline-block;background:rgba(243,156,18,.15);color:#f39c12;padding:4px 8px;border-radius:3px;font-size:9px;margin-top:4px;font-weight:500;}
+
+.cost-table{background:rgba(255,255,255,.02);border:1px solid rgba(78,205,196,.1);border-radius:10px;overflow:hidden;}
+.ct-row{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;}
+.ct-row:last-child{border-bottom:none;}
+.ct-row.total{background:rgba(78,205,196,.08);font-weight:700;border-top:2px solid rgba(78,205,196,.2);}
+.ct-row.over{background:rgba(255,107,107,.1);}
+.ct-label{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.8);}
+.person-tag{background:rgba(78,205,196,.2);color:var(--aurora1);padding:2px 6px;border-radius:3px;font-size:8px;}
+.ct-val{font-family:'Nunito';font-weight:700;color:var(--aurora1);}
+
+@media(max-width:768px){
+  #map-hero{height:480px;}
+  .cute-title{font-size:clamp(1.5rem,4vw,2.5rem);}
+  .flight-timeline{bottom:auto;top:60px;max-width:calc(100% - 30px);}
+  .map-controls{flex-direction:column;top:auto;bottom:15px;right:15px;}
+}
+</style>
+</head>
+<body>
+
+<!-- MAP HERO -->
+<div id="map-hero">
+  <div id="leaflet-map"></div>
+  <div class="map-overlay"></div>
+  
+  <div class="title-block">
+    <div class="cute-title">
+      <span class="ct-char teal">小</span><span class="ct-char">華</span>
+      <span class="ct-char gold">出</span><span class="ct-char">門</span><span class="ct-char">去</span>
+      <span class="cute-plane">✈️</span>
+    </div>
+    <div class="subtitle-tag">🌍 ICELAND × FINLAND · OCT 2026</div>
+  </div>
+  
+  <div class="flight-timeline" id="flightTimeline">
+    <div class="ft-title">✈️ 航班/火車時程</div>
+    <div id="timelineContent">
+      <div class="ft-item">
+        <div class="ft-icon">🛫</div>
+        <div class="ft-info">
+          <div class="ft-route">TPE → HEL</div>
+          <div class="ft-time">10/15 00:30 → 10/16 07:40</div>
+          <div class="ft-type">EK387 · 轉機DXB</div>
+        </div>
+      </div>
+      <div class="ft-item">
+        <div class="ft-icon">🛫</div>
+        <div class="ft-info">
+          <div class="ft-route">HEL → KEF</div>
+          <div class="ft-time">10/20 08:35 → 10/20 15:00</div>
+          <div class="ft-type">AY992 · Boeing 737</div>
+        </div>
+      </div>
+      <div class="ft-item">
+        <div class="ft-icon">🛫</div>
+        <div class="ft-info">
+          <div class="ft-route">HEL → RVN</div>
+          <div class="ft-time">10/20 16:00 → 10/20 17:15</div>
+          <div class="ft-type">AY535 · Embraer 190</div>
+        </div>
+      </div>
+      <div class="ft-item">
+        <div class="ft-icon">🚂</div>
+        <div class="ft-info">
+          <div class="ft-route">RVN → HEL</div>
+          <div class="ft-time">10/22 17:52 → 10/23 06:27</div>
+          <div class="ft-type">VR PYO 266 · 臥鋪列車</div>
+        </div>
+      </div>
+      <div class="ft-item">
+        <div class="ft-icon">🛫</div>
+        <div class="ft-info">
+          <div class="ft-route">HEL → KEF</div>
+          <div class="ft-time">10/23 15:50 → 10/23 16:30</div>
+          <div class="ft-type">AY993 · A319</div>
+        </div>
+      </div>
+      <div class="ft-item">
+        <div class="ft-icon">🛫</div>
+        <div class="ft-info">
+          <div class="ft-route">KEF → TPE</div>
+          <div class="ft-time">10/24 07:50 → 10/25 15:40</div>
+          <div class="ft-type">多段轉機 · OSL→DXB</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="map-controls">
+    <button class="map-btn active" data-style="street">🛣️ 街道</button>
+    <button class="map-btn" data-style="topo">⛏️ 地形</button>
+    <button class="map-btn" data-style="satellite">🛰️ 衛星</button>
+    <button class="map-btn" data-style="animate">🎬 動畫</button>
+  </div>
+  
+  <div class="mascot">
+    <div class="mascot-bubble" id="mascotMsg">開始冒險吧！</div>
+    <div class="mascot-face">🧑‍🚀</div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="container">
+
+<!-- ═══ FLIGHT SECTION ═══ -->
+<div class="section-head"><div class="line"></div><h2>✈️ 航班詳情</h2><div class="line"></div></div>
+
+<!-- Flight 1: TPE→HEL -->
+<div class="flight-card" data-flight="tpe-hel">
+  <div class="fc-header">
+    <div class="fc-airline"><span class="airline-badge ab-emirates">EK 阿聯酋</span></div>
+    <div class="fc-date">10/15–16 （週三→週四）</div>
+  </div>
+  <div class="fc-body">
+    <div><div class="fc-iata">TPE</div><div class="fc-city">台北</div></div>
+    <div class="fc-mid">
+      <div class="fc-time">00:30</div>
+      <div class="fc-arrow">✈️</div>
+      <div class="fc-time">07:40</div>
+      <div class="fc-duration">EK387 · 轉機</div>
+      <div class="fc-aircraft">A350-900</div>
+    </div>
+    <div style="text-align:right;"><div class="fc-iata">HEL</div><div class="fc-city">赫爾辛基</div></div>
+  </div>
+  <div class="fc-footer">
+    <div class="fc-tag">🔄 <span>DXB 轉機 2h10m</span></div>
+    <div class="fc-tag">💺 <span>Economy</span></div>
+  </div>
+</div>
+
+<!-- Flight 2: HEL→KEF (First) -->
+<div class="flight-card" data-flight="hel-kef-1">
+  <div class="fc-header">
+    <div class="fc-airline"><span class="airline-badge ab-finnair">AY 冰島航空</span></div>
+    <div class="fc-date">10/20 （週一）</div>
+  </div>
+  <div class="fc-body">
+    <div><div class="fc-iata">HEL</div><div class="fc-city">赫爾辛基</div></div>
+    <div class="fc-mid">
+      <div class="fc-time">08:35</div>
+      <div class="fc-arrow">✈️</div>
+      <div class="fc-time">15:00</div>
+      <div class="fc-duration">AY992 · 直飛</div>
+      <div class="fc-aircraft">Boeing 737</div>
+    </div>
+    <div style="text-align:right;"><div class="fc-iata">KEF</div><div class="fc-city">凱夫拉維克</div></div>
+  </div>
+  <div class="fc-footer">
+    <div class="fc-tag">📍 <span>直達</span></div>
+    <div class="fc-tag">💺 <span>Premium Economy</span></div>
+  </div>
+</div>
+
+<!-- Flight 3: HEL→RVN -->
+<div class="flight-card" data-flight="hel-rvn">
+  <div class="fc-header">
+    <div class="fc-airline"><span class="airline-badge ab-finnair">AY 冰島航空</span></div>
+    <div class="fc-date">10/20 （週一）</div>
+  </div>
+  <div class="fc-body">
+    <div><div class="fc-iata">HEL</div><div class="fc-city">赫爾辛基</div></div>
+    <div class="fc-mid">
+      <div class="fc-time">16:00</div>
+      <div class="fc-arrow">✈️</div>
+      <div class="fc-time">17:15</div>
+      <div class="fc-duration">AY535 · 1h15m</div>
+      <div class="fc-aircraft">Embraer 190</div>
+    </div>
+    <div style="text-align:right;"><div class="fc-iata">RVN</div><div class="fc-city">羅瓦涅米</div></div>
+  </div>
+  <div class="fc-footer">
+    <div class="fc-tag">⏱️ <span>北極圈航線</span></div>
+    <div class="fc-tag">💺 <span>Economy</span></div>
+  </div>
+</div>
+
+<!-- Train: RVN→HEL -->
+<div class="train-card" data-flight="rvn-hel">
+  <div class="fc-header">
+    <div class="fc-airline"><span class="airline-badge ab-vr">VR 芬蘭國鐵</span></div>
+    <div class="fc-date">10/22–23 （週四→週五）</div>
+  </div>
+  <div class="fc-body">
+    <div><div class="fc-iata">RVN</div><div class="fc-city">羅瓦涅米</div></div>
+    <div class="fc-mid">
+      <div class="fc-time">17:52</div>
+      <div class="fc-arrow">🚂</div>
+      <div class="fc-time">06:27</div>
+      <div class="fc-duration">PYO 266 · 12h35m</div>
+      <div class="fc-aircraft">臥鋪207/208</div>
+    </div>
+    <div style="text-align:right;"><div class="fc-iata">HEL</div><div class="fc-city">赫爾辛基</div></div>
+  </div>
+  <div class="fc-footer">
+    <div class="fc-tag">🌌 <span>北極光列車</span></div>
+    <div class="fc-tag">🛏️ <span>整間客艙</span></div>
+    <div class="fc-tag">💤 <span>過夜臥鋪</span></div>
+  </div>
+</div>
+
+<!-- Flight 4: HEL→KEF (Final) -->
+<div class="flight-card" data-flight="hel-kef-2">
+  <div class="fc-header">
+    <div class="fc-airline"><span class="airline-badge ab-finnair">AY 冰島航空</span></div>
+    <div class="fc-date">10/23 （週五）</div>
+  </div>
+  <div class="fc-body">
+    <div><div class="fc-iata">HEL</div><div class="fc-city">赫爾辛基</div></div>
+    <div class="fc-mid">
+      <div class="fc-time">15:50</div>
+      <div class="fc-arrow">✈️</div>
+      <div class="fc-time">16:30</div>
+      <div class="fc-duration">AY993 · 3h40m</div>
+      <div class="fc-aircraft">A319</div>
+    </div>
+    <div style="text-align:right;"><div class="fc-iata">KEF</div><div class="fc-city">凱夫拉維克</div></div>
+  </div>
+  <div class="fc-footer">
+    <div class="fc-tag">📍 <span>直達</span></div>
+    <div class="fc-tag">📡 <span>Wi-Fi</span></div>
+    <div class="fc-tag">🍽️ <span>機上餐</span></div>
+  </div>
+</div>
+
+<!-- Flight 5: KEF→TPE (Return) -->
+<div class="flight-card" data-flight="kef-tpe">
+  <div class="fc-header">
+    <div class="fc-airline"><span class="airline-badge ab-emirates">EK 阿聯酋</span></div>
+    <div class="fc-date">10/24–25 （週六→週日）</div>
+  </div>
+  <div class="fc-body">
+    <div><div class="fc-iata">KEF</div><div class="fc-city">凱夫拉維克</div></div>
+    <div class="fc-mid">
+      <div class="fc-time">07:50</div>
+      <div class="fc-arrow">✈️✈️✈️</div>
+      <div class="fc-time">15:40</div>
+      <div class="fc-duration">多段轉機</div>
+      <div class="fc-aircraft">EK3358/EK160/EK366</div>
+    </div>
+    <div style="text-align:right;"><div class="fc-iata">TPE</div><div class="fc-city">台北</div></div>
+  </div>
+  <div class="fc-footer">
+    <div class="fc-tag">🔄 <span>OSL 2h0m → DXB 4h15m</span></div>
+    <div class="fc-tag">📍 <span>A350 / A380</span></div>
+    <div class="fc-tag">✅ <span>返回</span></div>
+  </div>
+</div>
+
+<!-- ═══ DAILY ITINERARY ═══ -->
+<div class="section-head"><div class="line"></div><h2>📅 日程表</h2><div class="line"></div></div>
+
+<!-- Day 1: 10/15 Landing -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/15 （週三）</div>
+    <span class="dc-badge ice">🇮🇸 抵達冰島</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">15:50</div>
+      <div class="ev-content">
+        <div class="ev-title">✈ 抵達凱夫拉維克機場</div>
+        <div class="ev-detail">國際機場 → 取租車（City Car Rental）</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">17:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🏊‍♀️ Blue Lagoon</div>
+        <div class="ev-detail">冰島地熱溫泉湖，天然溫暖池水</div>
+        <div class="drive-badge">💰 NT$4,500/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">20:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🦞 晚餐 Sægreifinn</div>
+        <div class="ev-detail">龍蝦湯 / 串燒 - 約NT$800/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">22:00</div>
+      <div class="ev-content">
+        <div class="ev-title">💤 住宿：The Capsule</div>
+        <div class="ev-detail">膠囊旅館，NT$1,700（憲）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 2: 10/16 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/16 （週四）</div>
+    <span class="dc-badge ice">🏜️ 黃金圈 × 黑沙灘</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">07:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🥐 早餐：Brauð & Co</div>
+        <div class="ev-detail">肉桂捲必吃！麵包店，約NT$200/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">09:00</div>
+      <div class="ev-content">
+        <div class="ev-title">💛 黃金圈一日遊</div>
+        <div class="ev-detail">蓋歇爾間歇泉、黛提瀑布、議會舊址</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">13:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🍔 中餐：漢堡 + 湯品</div>
+        <div class="ev-detail">自製冰淇淋必吃 (果汁可續) - 約NT$400/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">14:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🖤 黑沙灘 × Dyrhólaey</div>
+        <div class="ev-detail">火山玄武岩黑沙灘，360度壯觀景色</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">17:00</div>
+      <div class="ev-content">
+        <div class="ev-title">💤 住宿：Hótel Jökulsárlón</div>
+        <div class="ev-detail">冰川湖畔飯店，NT$7,700</div>
+        <div class="drive-badge">🍽️ 晚餐在飯店</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 3: 10/17 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/17 （週五）</div>
+    <span class="dc-badge ice">🌈 彩虹小鎮 × 羊排</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">08:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🏔️ Stokk 瀑布</div>
+        <div class="ev-detail">門票 NT$230 | Viking Cafe 咖啡+麵包當中餐</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">10:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🌈 彩虹小鎮 Höfn</div>
+        <div class="ev-detail">小漁村風情，北極光觀測點</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">11:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🐑 午餐：Hotel Aldan 羊排</div>
+        <div class="ev-detail">在地特色 - 約NT$2,000/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">16:00</div>
+      <div class="ev-content">
+        <div class="ev-title">💤 住宿：Hótel Jökulsárlón</div>
+        <div class="ev-detail">冰川湖畔飯店，NT$7,700</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 4: 10/18 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/18 （週六）</div>
+    <span class="dc-badge ice">💎 鑽石海灘 × 羽毛峽谷</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">09:00</div>
+      <div class="ev-content">
+        <div class="ev-title">💎 鑽石海灘 + 冰川湖</div>
+        <div class="ev-detail">冰晶海灘，閃閃發光的黑沙</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">11:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🍽️ 午餐：Systrakaffi</div>
+        <div class="ev-detail">烤魚 / 披薩 / 漢堡 - 3-4份分食，約NT$1,000/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">14:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🦅 羽毛大峽谷 Fjaðrárgljúfur</div>
+        <div class="ev-detail">冰島最壯美的峽谷之一</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">18:00</div>
+      <div class="ev-content">
+        <div class="ev-title">💤 住宿：Vík 黑沙灘旁</div>
+        <div class="ev-detail">Kira Hotel 或 Signature by Vík，NT$6,000/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">19:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🍕 晚餐：Black Crust Pizza</div>
+        <div class="ev-detail">鴨肉 / 龍蝦 / 松露披薩 + Krónan 超市購物</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 5: 10/19 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/19 （週日）</div>
+    <span class="dc-badge ice">⛰️ 黑沙灘 × Sky Lagoon</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">08:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🖤 黑沙灘 + 玄武岩拍照</div>
+        <div class="ev-detail">清晨遊客較少，最佳拍照時間</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">09:00</div>
+      <div class="ev-content">
+        <div class="ev-title">☕ 咖啡：Skool Bean</div>
+        <div class="ev-detail">貝果 / Muffin / 咖啡 - 約NT$200/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">09:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🗻 Dyrhólaey Viewpoint</div>
+        <div class="ev-detail">懸崖觀景台，海鳥棲息地</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">10:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🏔️ Kvernufoss 洞穴瀑布</div>
+        <div class="ev-detail">冰島最美瀑布之一</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">11:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🍅 午餐：Friðheimar 番茄農場</div>
+        <div class="ev-detail">番茄特色料理 - 約NT$1,200/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">16:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🌊 Sky Lagoon 地熱溫泉</div>
+        <div class="ev-detail">懸崖邊無邊際溫泉，NT$4,500（憲）</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">19:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🍜 晚餐：Ramen Momo</div>
+        <div class="ev-detail">拉麵館 Smáralind 購物中心，約NT$800/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">04:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🚗 10/20 凌晨出發</div>
+        <div class="ev-detail">還車 → KEF 機場 → 08:35 起飛</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 6: 10/20 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/20 （週一）</div>
+    <span class="dc-badge finland">🇫🇮 北極圈探險</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">17:15</div>
+      <div class="ev-content">
+        <div class="ev-title">✈ 抵達羅瓦涅米機場</div>
+        <div class="ev-detail">搭飯店接駁車 → Arctic TreeHouse Hotel</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">18:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🌲 住宿：Arctic TreeHouse Hotel</div>
+        <div class="ev-detail">6人房 NT$36,000（NT$6,000/人）</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">19:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🦌 晚餐：Nili Restaurant</div>
+        <div class="ev-detail">在地特色鹿肉料理 - 約NT$1,500/人</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 7: 10/21 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/21 （週二）</div>
+    <span class="dc-badge activity">🎅 聖誕老人村</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">09:30</div>
+      <div class="ev-content">
+        <div class="ev-title">🎅 聖誕老人村 Santa Claus Village</div>
+        <div class="ev-detail">跨越北極圈 / 與聖誕老人拍照 / 北極圈郵局寄信</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">15:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🏠 住宿：Santa's Igloos</div>
+        <div class="ev-detail">玻璃冰屋，NT$5,100（憲）</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">19:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🌌 觀賞北極光</div>
+        <div class="ev-detail">冬季晴朗夜晚，幸運的話能看到綠色極光！</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 8: 10/22 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/22 （週四）</div>
+    <span class="dc-badge finland">🚂 北極光列車之夜</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">10:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🏩 辦理退房</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">11:00</div>
+      <div class="ev-content">
+        <div class="ev-title">☕ Cafe & Bar 21</div>
+        <div class="ev-detail">市區咖啡館，逛街採購</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">14:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🏛️ 極圈博物館 Arktikum</div>
+        <div class="ev-detail">或繼續逛街購物 - 約NT$800/人</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">16:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🍔 晚餐：Pure Burger</div>
+        <div class="ev-detail">Kauppayhtiö 漢堡美食</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">17:52</div>
+      <div class="ev-content">
+        <div class="ev-title">🚂 登上北極光列車</div>
+        <div class="ev-detail">VR PYO 266 開往赫爾辛基（臥鋪207/208）</div>
+        <div class="drive-badge">🌌 過夜臥鋪列車體驗</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 9: 10/23 -->
+<div class="day-card">
+  <div class="dc-head">
+    <div class="dc-date">10/23 （週五）</div>
+    <span class="dc-badge finland">⛪ 赫爾辛基教堂巡禮</span>
+  </div>
+  <div class="dc-body">
+    <div class="event-item">
+      <div class="ev-time">06:27</div>
+      <div class="ev-content">
+        <div class="ev-title">🚉 抵達赫爾辛基中央車站</div>
+        <div class="ev-detail">行李寄放 → 傳統咖啡廳早餐</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">09:00</div>
+      <div class="ev-content">
+        <div class="ev-title">⛪ 岩石教堂 Temppeliaukio</div>
+        <div class="ev-detail">鑿入花崗岩的現代教堂，音效絕佳</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">10:30</div>
+      <div class="ev-content">
+        <div class="ev-title">⛪ 赫爾辛基大教堂</div>
+        <div class="ev-detail">白色新古典大教堂，五座黑色圓頂</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">11:30</div>
+      <div class="ev-content">
+        <div class="ev-title">⛪ 烏斯潘斯基東正教教堂</div>
+        <div class="ev-detail">北歐最大東正教大教堂，磚紅色金頂</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">13:00</div>
+      <div class="ev-content">
+        <div class="ev-title">🚆 前往機場</div>
+        <div class="ev-detail">搭乘 I/P 線機場快線 (29km·30min)</div>
+      </div>
+    </div>
+    <div class="event-item">
+      <div class="ev-time">15:50</div>
+      <div class="ev-content">
+        <div class="ev-title">✈ 飛往冰島</div>
+        <div class="ev-detail">AY993 赫爾辛基 → 凱夫拉維克 16:30</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ COST BREAKDOWN ═══ -->
+<div class="section-head"><div class="line"></div><h2>💰 費用詳細表</h2><div class="line"></div></div>
+<div class="cost-table">
+  <div class="ct-row"><div class="ct-label">冰島機票 <span class="person-tag">邱×2、珊×4</span></div><div class="ct-val">NT$36,000</div></div>
+  <div class="ct-row"><div class="ct-label">芬蘭機票 <span class="person-tag">憲</span></div><div class="ct-val">NT$18,200</div></div>
+  <div class="ct-row"><div class="ct-label">VR 夜行列車 <span class="person-tag">憲</span></div><div class="ct-val">NT$2,500</div></div>
+  <div class="ct-row"><div class="ct-label">租車 <span class="person-tag">珊</span></div><div class="ct-val">NT$11,000</div></div>
+  <div class="ct-row"><div class="ct-label">Blue Lagoon <span class="person-tag">憲</span></div><div class="ct-val">NT$4,500</div></div>
+  <div class="ct-row"><div class="ct-label">Sky Lagoon <span class="person-tag">憲</span></div><div class="ct-val">NT$4,500</div></div>
+  <div class="ct-row"><div class="ct-label">冰川湖行程 Glacier Lagoon Hotel</div><div class="ct-val">NT$15,400</div></div>
+  <div class="ct-row"><div class="ct-label">黑沙灘住宿 (Vík)</div><div class="ct-val">NT$12,000</div></div>
+  <div class="ct-row"><div class="ct-label">Arctic TreeHouse Hotel</div><div class="ct-val">NT$36,000</div></div>
+  <div class="ct-row"><div class="ct-label">Santa's Igloos <span class="person-tag">憲</span></div><div class="ct-val">NT$5,100</div></div>
+  <div class="ct-row"><div class="ct-label">膠囊旅館 The Capsule <span class="person-tag">憲</span></div><div class="ct-val">NT$1,700</div></div>
+  <div class="ct-row total"><div class="ct-label">✅ 已列出總計</div><div class="ct-val">NT$146,900</div></div>
+</div>
+
+<div style="text-align:center;margin-top:50px;color:rgba(255,255,255,.13);font-size:11px;letter-spacing:3px;font-family:'Cormorant Garamond',serif;font-style:italic;">
+  ✦ 小華出門去 · Iceland × Finland · October 2026 ✦
+</div>
+</div>
+
+<!-- LEAFLET MAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const COORDINATES = {
+  tpe: [25.08, 121.23],
+  kef: [63.99, -22.62],
+  hel: [60.32, 24.97],
+  rvn: [66.56, 25.83],
+  vik: [63.88, -19.02],
+  rei: [64.14, -21.95]
+};
+
+const MAP_STYLES = {
+  street: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  topo: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+  satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+};
+
+let mapInstance = null;
+let animationRunning = false;
+
+function initMap(){
+  const container = document.getElementById('leaflet-map');
+  if(!container) return;
+  
+  mapInstance = L.map(container, {zoomControl: false}).setView([62, 10], 4);
+  
+  L.tileLayer(MAP_STYLES.street, {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 19,minZoom: 2
+  }).addTo(mapInstance);
+  
+  addMapMarkers();
+  drawRoute();
+  setupMapControls();
+}
+
+function addMapMarkers(){
+  if(!mapInstance) return;
+  
+  const cities = [
+    {ll: COORDINATES.tpe, label: '🇹🇼 TPE', color: '#ffd700'},
+    {ll: COORDINATES.hel, label: '🇫🇮 HEL', color: '#4ecdc4'},
+    {ll: COORDINATES.rvn, label: '🌌 RVN', color: '#96e6a1'},
+    {ll: COORDINATES.kef, label: '🇮🇸 KEF', color: '#4ecdc4'},
+    {ll: COORDINATES.vik, label: '🏔️ VÍK', color: '#c9a84c'},
+    {ll: COORDINATES.rei, label: '⛪ REI', color: '#f39c12'}
+  ];
+  
+  cities.forEach(city => {
+    L.circleMarker(city.ll, {
+      radius: 8, fillColor: city.color, color: '#fff', weight: 2,
+      opacity: 1, fillOpacity: 0.9
+    }).addTo(mapInstance)
+      .bindPopup(`<b>${city.label}</b>`);
+  });
+}
+
+function drawRoute(){
+  if(!mapInstance) return;
+  
+  const route = [COORDINATES.tpe, [40,60], COORDINATES.hel, COORDINATES.rvn,
+    [65,10], COORDINATES.kef, COORDINATES.vik, COORDINATES.rei];
+  
+  L.polyline(route, {
+    color: '#f39c12', weight: 2.5, opacity: 0.7,
+    dashArray: '10, 5', lineCap: 'round', lineJoin: 'round'
+  }).addTo(mapInstance);
+}
+
+function switchMapStyle(style){
+  if(!mapInstance) return;
+  mapInstance.eachLayer(layer => {
+    if(layer._url) mapInstance.removeLayer(layer);
+  });
+  L.tileLayer(MAP_STYLES[style] || MAP_STYLES.street, {
+    attribution: '© OpenStreetMap contributors', maxZoom: 19, minZoom: 2
+  }).addTo(mapInstance);
+}
+
+function animateJourney(){
+  if(animationRunning) return;
+  animationRunning = true;
+  
+  const journey = [
+    {ll: COORDINATES.tpe, label: '台北出發', delay: 0},
+    {ll: COORDINATES.kef, label: '冰島冒險開始', delay: 1.5},
+    {ll: COORDINATES.vik, label: '黑沙灘探險', delay: 2.5},
+    {ll: COORDINATES.hel, label: '赫爾辛基教堂', delay: 3.5},
+    {ll: COORDINATES.rvn, label: '北極光追尋', delay: 4.5}
+  ];
+  
+  journey.forEach(stop => {
+    setTimeout(() => {
+      mapInstance.flyTo(stop.ll, 8, {duration: 2});
+      const msg = document.getElementById('mascotMsg');
+      if(msg) msg.textContent = `🎉 ${stop.label}`;
+    }, stop.delay * 1000);
+  });
+  
+  setTimeout(() => {
+    animationRunning = false;
+    const msg = document.getElementById('mascotMsg');
+    if(msg) msg.textContent = '旅程完成！';
+  }, 6000);
+}
+
+function setupMapControls(){
+  document.querySelectorAll('.map-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const style = e.target.dataset.style;
+      if(style === 'animate'){
+        animateJourney();
+      } else {
+        switchMapStyle(style);
+        document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+      }
+    });
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  document.querySelectorAll('.flight-card, .train-card').forEach(card => {
+    card.addEventListener('click', function(){
+      document.querySelectorAll('.flight-card, .train-card').forEach(c => c.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+});
+</script>
+
+</body>
+</html>
